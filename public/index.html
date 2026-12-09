@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee &amp; Department Management</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div>
+          <h1>Employee &amp; Department Management</h1>
+          <p class="subtitle">Connected live to SQLite (<code>employees.db</code>)</p>
+        </div>
+        <div class="topbar-actions">
+          <a href="/api/download-zip" download="employee-management-sql.zip" class="btn btn-ghost">Download .zip</a>
+          <button id="btn-reset" class="btn btn-ghost" type="button">Reset Sample Data</button>
+          <button id="btn-open-dept" class="btn btn-secondary" type="button">+ Add Department</button>
+          <button id="btn-open-emp" class="btn btn-primary" type="button">+ Add Employee</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- KPI Summary -->
+      <section class="kpi-grid" aria-label="Organization metrics">
+        <article class="kpi-card">
+          <span class="kpi-label">Total Employees</span>
+          <strong id="kpi-employees" class="kpi-value">—</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Departments</span>
+          <strong id="kpi-departments" class="kpi-value">—</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Active Total Payroll</span>
+          <strong id="kpi-payroll" class="kpi-value">—</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Avg. Base Salary</span>
+          <strong id="kpi-avg-salary" class="kpi-value">—</strong>
+        </article>
+      </section>
+
+      <!-- Department Breakdown -->
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Departments &amp; Payroll Utilization</h2>
+            <p class="panel-sub">Aggregated via SQL <code>GROUP BY</code> and top earner <code>RANK()</code> CTE</p>
+          </div>
+        </div>
+        <div id="dept-grid" class="dept-grid"></div>
+      </section>
+
+      <!-- Employee Directory -->
+      <section class="panel">
+        <div class="panel-header directory-header">
+          <div>
+            <h2>Employee Directory</h2>
+            <p class="panel-sub">Active compensation joined across departments &amp; managers</p>
+          </div>
+          <div class="filters">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search name, email, or role..."
+              aria-label="Search employees"
+            />
+            <select id="dept-filter" aria-label="Filter by department">
+              <option value="0">All Departments</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Manager</th>
+                <th class="num">Base Salary</th>
+                <th class="num">Bonus</th>
+                <th class="num">Total Pay</th>
+                <th class="actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="employee-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Add Employee Modal -->
+    <dialog id="modal-employee" class="modal">
+      <form id="form-employee" method="dialog">
+        <div class="modal-head">
+          <h3>Add New Employee</h3>
+          <button type="button" class="icon-close" data-close="modal-employee" aria-label="Close">&times;</button>
+        </div>
+        <div class="form-grid">
+          <label>
+            First Name
+            <input name="first_name" required placeholder="e.g. Rohan" />
+          </label>
+          <label>
+            Last Name
+            <input name="last_name" required placeholder="e.g. Mehta" />
+          </label>
+          <label class="full">
+            Email
+            <input name="email" type="email" required placeholder="rohan.mehta@company.com" />
+          </label>
+          <label>
+            Job Title
+            <input name="job_title" required placeholder="Data Engineer" />
+          </label>
+          <label>
+            Hire Date
+            <input name="hire_date" type="date" required />
+          </label>
+          <label>
+            Department
+            <select name="department_id" id="emp-dept-select" required></select>
+          </label>
+          <label>
+            Manager
+            <select name="manager_id" id="emp-mgr-select">
+              <option value="">No Manager</option>
+            </select>
+          </label>
+          <label>
+            Base Salary ($)
+            <input name="base_salary" type="number" min="1" step="500" required placeholder="95000" />
+          </label>
+          <label>
+            Annual Bonus ($)
+            <input name="bonus" type="number" min="0" step="500" value="5000" required />
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-employee">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Employee</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Add Department Modal -->
+    <dialog id="modal-department" class="modal">
+      <form id="form-department" method="dialog">
+        <div class="modal-head">
+          <h3>Add New Department</h3>
+          <button type="button" class="icon-close" data-close="modal-department" aria-label="Close">&times;</button>
+        </div>
+        <div class="form-grid">
+          <label class="full">
+            Department Name
+            <input name="department_name" required placeholder="e.g. Data Science" />
+          </label>
+          <label>
+            Location
+            <input name="location" required placeholder="e.g. Hyderabad" />
+          </label>
+          <label>
+            Annual Budget ($)
+            <input name="annual_budget" type="number" min="0" step="1000" required placeholder="350000" />
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-department">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Department</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Update Salary & View History Modal -->
+    <dialog id="modal-salary" class="modal">
+      <form id="form-salary" method="dialog">
+        <div class="modal-head">
+          <h3 id="salary-modal-title">Compensation</h3>
+          <button type="button" class="icon-close" data-close="modal-salary" aria-label="Close">&times;</button>
+        </div>
+        <input type="hidden" name="employee_id" />
+        <div class="form-grid">
+          <label>
+            New Base Salary ($)
+            <input name="base_salary" type="number" min="1" step="500" required />
+          </label>
+          <label>
+            New Annual Bonus ($)
+            <input name="bonus" type="number" min="0" step="500" required />
+          </label>
+        </div>
+        <div class="history-section">
+          <h4>Salary History</h4>
+          <ul id="salary-history-list" class="history-list"></ul>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="modal-salary">Close</button>
+          <button type="submit" class="btn btn-primary">Apply New Salary</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
